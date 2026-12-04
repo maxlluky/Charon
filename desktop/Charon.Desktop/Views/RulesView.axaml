@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             x:Class="Charon.Desktop.Views.RulesView"
+             x:DataType="vm:RulesViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+        <TextBlock Text="Blocked programs" Classes="heading" />
+        <views:Help Text="All network traffic of these programs is dropped, including processes that start later.&#10;&#10;To block: select a program under Processes and click Block." />
+      </StackPanel>
+      <TextBlock IsVisible="{Binding !Rules.Count}" Text="No programs blocked." Classes="weak" />
+      <ItemsControl ItemsSource="{Binding Rules}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,2">
+              <Button Content="Unblock"
+                      Command="{Binding $parent[UserControl].((vm:RulesViewModel)DataContext).UnblockCommand}"
+                      CommandParameter="{Binding}" />
+              <TextBlock Text="{Binding}" Classes="mono" VerticalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel IsVisible="{Binding !!Warnings.Count}">
+        <TextBlock Text="Not enabled at startup" Classes="section" Margin="0,24,0,4" />
+        <ItemsControl ItemsSource="{Binding Warnings}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <SelectableTextBlock Text="{Binding}" Classes="warn" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

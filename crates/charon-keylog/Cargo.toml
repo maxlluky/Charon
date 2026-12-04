@@ -1,0 +1,12 @@
+[package]
+name = "charon-keylog"
+description = "Preload library: makes OpenSSL programs write their TLS secrets to SSLKEYLOGFILE"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libc = { workspace = true }

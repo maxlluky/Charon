@@ -1,0 +1,138 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Charon.Desktop.App"
+             RequestedThemeVariant="Default">
+  <Application.Resources>
+    <!-- Translucent, so they work on light and dark backgrounds alike. -->
+    <SolidColorBrush x:Key="Panel" Color="#14808080" />
+    <SolidColorBrush x:Key="Line" Color="#26808080" />
+    <SolidColorBrush x:Key="Warn" Color="#E0A030" />
+    <SolidColorBrush x:Key="Danger" Color="#E5534B" />
+    <SolidColorBrush x:Key="Live" Color="#3FB950" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+    <!-- Text roles used across the views. -->
+    <Style Selector=":is(TextBlock).weak">
+      <Setter Property="Opacity" Value="0.62" />
+    </Style>
+    <Style Selector=":is(TextBlock).small">
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector=":is(TextBlock).warn">
+      <Setter Property="Foreground" Value="{StaticResource Warn}" />
+    </Style>
+    <Style Selector=":is(TextBlock).error">
+      <Setter Property="Foreground" Value="{StaticResource Danger}" />
+    </Style>
+    <Style Selector=":is(TextBlock).title">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector=":is(TextBlock).section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,14,0,4" />
+    </Style>
+    <Style Selector=":is(TextBlock).hint">
+      <Setter Property="Opacity" Value="0.62" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="2,2,2,8" />
+    </Style>
+    <Style Selector=":is(TextBlock).mono">
+      <Setter Property="FontFamily" Value="monospace" />
+    </Style>
+
+    <!-- A boxed number with a label, at the head of the process page. -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource Panel}" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="MinWidth" Value="130" />
+    </Style>
+    <Style Selector="Border.card TextBlock.value">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- A tactic of the ATT&CK matrix; lit once something was seen. -->
+    <Style Selector="Border.card.tactic">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Border.card.tactic.seen">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Background" Value="#45E5534B" />
+    </Style>
+
+    <!-- A short marker such as "blockiert". -->
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.badge.warn">
+      <Setter Property="Background" Value="#40E0A030" />
+    </Style>
+    <Style Selector="Border.badge.danger">
+      <Setter Property="Background" Value="#55E5534B" />
+    </Style>
+
+    <!-- The "?" of the Help control. -->
+    <Style Selector="Button.help">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Page heading: what the page is for, in a few words. -->
+    <Style Selector=":is(TextBlock).heading">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="{StaticResource Danger}" />
+    </Style>
+
+    <!-- Pages along the top; the process tabs below them are quieter. -->
+    <Style Selector="TabControl.pages > TabItem">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style Selector="TabControl.tabs > TabItem">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+
+    <Style Selector="ListBox.processes > ListBoxItem">
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Margin" Value="0,1" />
+    </Style>
+
+    <Style Selector="DataGrid">
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Line}" />
+      <Setter Property="CanUserReorderColumns" Value="False" />
+      <Setter Property="CanUserSortColumns" Value="False" />
+      <Setter Property="HeadersVisibility" Value="Column" />
+    </Style>
+  </Application.Styles>
+</Application>

@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             x:Class="Charon.Desktop.Views.WorkbenchView"
+             x:DataType="vm:WorkbenchViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <TextBlock Text="Protocol workbench" Classes="heading" VerticalAlignment="Center" />
+                <views:Help Text="Take a program's network protocol apart.&#10;&#10;1. Pick a source: a capture (look only) or a mitmproxy recording (look and act).&#10;2. Pick a connection on the left.&#10;3. Charon finds the length field and cuts the stream into messages.&#10;4. Analysis shows which bytes are constant, count up or vary.&#10;5. Values finds fields such as coordinates; Probe tests what the server believes.&#10;&#10;Type offset: where the byte that tells the kind of message sits, counted from the end of the length field." />
+              </StackPanel>
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+      <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" HorizontalAlignment="Stretch"
+                PlaceholderText="Pick a source: capture or workbench recording" />
+      <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" />
+      <CheckBox Grid.Column="2" Content="Split into messages" IsChecked="{Binding Split}"
+                ToolTip.Tip="Cut the stream at the detected length field instead of showing chunks as they arrived" />
+      <TextBlock Grid.Column="3" Text="Type offset" VerticalAlignment="Center" Classes="weak" />
+      <NumericUpDown Grid.Column="4" Value="{Binding TypeOffset}" Minimum="-8" Maximum="15" Increment="1" FormatString="0" Width="110"
+                     ToolTip.Tip="Position of the type byte after the length field (negative: before it). Messages are grouped by it." />
+      <Button Grid.Column="5" Content="Create Wireshark dissector" Command="{Binding ExportDissectorCommand}"
+              ToolTip.Tip="Lua skeleton with type and length field in ~/.local/lib/wireshark/plugins" />
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding FramingText}" Classes="warn" Margin="2,0,2,6"
+               IsVisible="{Binding FramingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="2,0,2,8"
+                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Grid ColumnDefinitions="300,8,*,8,400">
+      <!-- Connections in the source. -->
+      <ListBox ItemsSource="{Binding Conversations}" SelectedItem="{Binding SelectedConversation}" Background="Transparent"
+               Classes="processes">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ConversationItem">
+            <StackPanel>
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Details}" Classes="weak small" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <!-- Its messages, and the selected one in full. -->
+      <Grid Grid.Column="2" RowDefinitions="*,8,220">
+        <DataGrid ItemsSource="{Binding Messages}" SelectedItem="{Binding SelectedMessage}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="#" Binding="{Binding Message.Index}" x:DataType="vm:MessageItem" Width="60" />
+            <DataGridTextColumn Header="Sec." Binding="{Binding Time}" x:DataType="vm:MessageItem" Width="80" />
+            <DataGridTemplateColumn Header="" Width="40">
+              <DataTemplate x:DataType="vm:MessageItem">
+                <TextBlock Text="{Binding Direction}" FontWeight="Bold" Classes.warn="{Binding FromClient}"
+                           VerticalAlignment="Center" HorizontalAlignment="Center"
+                           ToolTip.Tip="→ client to server, ← server to client" />
+              </DataTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Bytes" Binding="{Binding Length}" x:DataType="vm:MessageItem" Width="70" />
+            <DataGridTemplateColumn Header="Start (hex)" Width="2*">
+              <DataTemplate x:DataType="vm:MessageItem">
+                <TextBlock Text="{Binding Preview}" Classes="mono small" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Text" Width="*">
+              <DataTemplate x:DataType="vm:MessageItem">
+                <TextBlock Text="{Binding Text}" Classes="mono small weak" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Note" Binding="{Binding Note}" x:DataType="vm:MessageItem" Width="140" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <Border Grid.Row="2" Background="{StaticResource Panel}" CornerRadius="8" Padding="10,6">
+          <ScrollViewer>
+            <StackPanel>
+              <SelectableTextBlock Text="{Binding HexDump}" Classes="mono small" />
+              <TextBlock Text="Sent instead" Classes="section"
+                         IsVisible="{Binding SentDump, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <SelectableTextBlock Text="{Binding SentDump}" Classes="mono small warn" />
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+
+      <!-- Guesses about the structure; reading values; acting on the connection. -->
+      <TabControl Grid.Column="4" Classes="tabs" Padding="0,6,0,0">
+        <TabItem Header="Analysis">
+          <ScrollViewer>
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding Verdict}" TextWrapping="Wrap" />
+              <TextBlock Classes="hint" Margin="0,4,0,0"
+                         Text="Bytes after the length field, per group: C constant, + counts up, · varies." />
+              <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GroupItem">
+                    <Border Background="{StaticResource Panel}" CornerRadius="6" Padding="8,5" Margin="0,3">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Layout}" Classes="mono small" TextWrapping="Wrap"
+                                   IsVisible="{Binding Layout, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Readable text" Classes="section" IsVisible="{Binding !!Strings.Count}" />
+              <ItemsControl ItemsSource="{Binding Strings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <SelectableTextBlock Text="{Binding}" Classes="mono small" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Values">
+          <ScrollViewer>
+            <StackPanel Spacing="6">
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <TextBlock Text="Value at a position of the message" Classes="weak" VerticalAlignment="Center" />
+                <views:Help Text="Shows the bytes from the offset as every common number type. If you know a value from the program (say your x position), this finds where and how the field is stored." />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Offset" VerticalAlignment="Center" />
+                <NumericUpDown Value="{Binding InspectOffset}" Minimum="0" Maximum="65535" Increment="1" FormatString="0" Width="130" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Inspector}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InspectorRow">
+                    <Grid ColumnDefinitions="110,*">
+                      <TextBlock Text="{Binding Type}" Classes="weak small" />
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" Classes="mono small" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <Border Background="{StaticResource Panel}" CornerRadius="8" Padding="10,8" Margin="0,12,0,0"
+                      DataContext="{Binding Send}" x:DataType="vm:SendViewModel">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Send a message" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <views:Help Text="Sends the bytes into the live connection as if the program or the server had sent them.&#10;&#10;Only while the process is intercepted by mitmproxy, and only against your own server." />
+                  </StackPanel>
+                  <TextBox Text="{Binding Hex}" Classes="mono" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" />
+                  <ComboBox ItemsSource="{x:Static vm:SendViewModel.Targets}" SelectedItem="{Binding Target}" />
+                  <CheckBox Content="Fix the length field" IsChecked="{Binding FixLength}"
+                            ToolTip.Tip="Sets the detected length field to match the edited content" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <NumericUpDown Value="{Binding Repeat}" Minimum="1" Maximum="10000" FormatString="0" Width="120" />
+                    <TextBlock Text="times, every" VerticalAlignment="Center" />
+                    <NumericUpDown Value="{Binding IntervalMs}" Minimum="0" Maximum="60000" Increment="50" FormatString="0" Width="120" />
+                    <TextBlock Text="ms" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <Button Content="Send" Command="{Binding SendCommand}" Classes="accent" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Probe">
+          <DockPanel DataContext="{Binding Probe}" x:DataType="vm:ProbeViewModel">
+            <StackPanel DockPanel.Dock="Top" Spacing="6">
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <TextBlock Text="What does the server believe?" Classes="weak" VerticalAlignment="Center" />
+                <views:Help Text="1. Select a message of the program (→).&#10;2. Give the field: offset and type (see Values).&#10;3. Check field: Charon sends variations (nearby, far off, limits, NaN) and sorts the answers.&#10;&#10;accepted: no unusual answer. For a value no honest client sends, the server trusts the field.&#10;reacted: an unusual answer, such as a correction.&#10;disconnected / silent: the server gave up.&#10;&#10;Only against your own server." />
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6" RowDefinitions="Auto,Auto" RowSpacing="6">
+                <TextBlock Text="Offset" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Column="1" Value="{Binding Offset}" Minimum="0" Maximum="65535" FormatString="0" />
+                <TextBlock Grid.Column="2" Text="Type" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:ProbeViewModel.Types}" SelectedItem="{Binding Type}" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="1" Text="Wait" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding WindowMs}" Minimum="100" Maximum="10000" Increment="100" FormatString="0 ms" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Text="{Binding Current}" Classes="weak small" VerticalAlignment="Center" TextWrapping="Wrap" />
+              </Grid>
+              <WrapPanel ItemSpacing="6" LineSpacing="6">
+                <Button Content="Check field" Command="{Binding CheckFieldCommand}" Classes="accent" />
+                <Button Content="Replay &amp; rate" Command="{Binding CheckRepeatCommand}"
+                        ToolTip.Tip="The same message again (replay protection?) and at 5, 20, 100 per second (rate limit?)" />
+                <Button Content="Cancel" Command="{Binding StopCommand}" />
+                <Button Content="Save report" Command="{Binding SaveReportCommand}" />
+              </WrapPanel>
+            </StackPanel>
+            <ScrollViewer Margin="0,8,0,0">
+              <ItemsControl ItemsSource="{Binding Results}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ProbeRow">
+                    <Grid ColumnDefinitions="110,Auto,*" ColumnSpacing="8" Margin="0,3">
+                      <TextBlock Text="{Binding Label}" Classes="mono small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Border Grid.Column="1" Classes="badge" Classes.warn="{Binding Accepted}" Classes.danger="{Binding Gone}">
+                        <TextBlock Text="{Binding Verdict}" />
+                      </Border>
+                      <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="small weak" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </TabItem>
+
+        <TabItem Header="Rule">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+                <TextBlock Text="Drop or change messages" Classes="weak" VerticalAlignment="Center" />
+                <views:Help Text="Applies while a process is intercepted by mitmproxy: matching messages are dropped or rewritten.&#10;&#10;Pattern in hex, ?? matches any byte. The direction comes from the selected message." />
+              </StackPanel>
+            <TextBox Text="{Binding RuleName}" PlaceholderText="Name" />
+            <TextBox Text="{Binding RuleMatch}" Classes="mono" PlaceholderText="Pattern, e.g. 0a 00 ?? 01" />
+            <ComboBox ItemsSource="{x:Static vm:WorkbenchViewModel.RuleActions}" SelectedItem="{Binding RuleAction}" />
+            <TextBox Text="{Binding RuleReplace}" Classes="mono" PlaceholderText="Replacement bytes" IsVisible="{Binding IsReplace}" />
+            <Button Content="Save rule" Command="{Binding SaveRuleCommand}" />
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Charon.Desktop.Views.Help"
+             VerticalAlignment="Center">
+  <!-- A "?" that shows a short explanation when clicked. -->
+  <Button Classes="help" Content="?" ToolTip.Tip="Explanation">
+    <Button.Flyout>
+      <Flyout Placement="BottomEdgeAlignedLeft">
+        <SelectableTextBlock x:Name="Body" MaxWidth="440" TextWrapping="Wrap" LineHeight="21" />
+      </Flyout>
+    </Button.Flyout>
+  </Button>
+</UserControl>

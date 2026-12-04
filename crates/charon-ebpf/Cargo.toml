@@ -1,0 +1,13 @@
+[package]
+name = "charon-ebpf"
+version.workspace = true
+edition.workspace = true
+license = "MIT OR GPL-2.0"
+
+[dependencies]
+charon-common = { path = "../charon-common" }
+aya-ebpf = { workspace = true }
+
+[[bin]]
+name = "charon"
+path = "src/main.rs"

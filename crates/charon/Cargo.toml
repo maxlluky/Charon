@@ -1,0 +1,16 @@
+[package]
+name = "charon"
+description = "Charon command line: daemon and terminal user interface"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+charon-core = { path = "../charon-core" }
+charon-proto = { path = "../charon-proto" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+nix = { workspace = true }
+ratatui = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

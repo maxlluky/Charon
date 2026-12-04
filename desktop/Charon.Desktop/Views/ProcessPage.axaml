@@ -1,0 +1,142 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             x:Class="Charon.Desktop.Views.ProcessPage"
+             x:DataType="vm:MainViewModel">
+  <Grid ColumnDefinitions="380,8,*" Margin="0,8,0,0">
+    <!-- Every process with network traffic. -->
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+        <TextBox Text="{Binding Filter}" PlaceholderText="Search: name, PID or path" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort}" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="Sort order" />
+          <CheckBox Grid.Column="1" Content="Show loopback" IsChecked="{Binding ShowLocal}"
+                    ToolTip.Tip="Include traffic within this machine (127.0.0.1, ::1)" />
+        </Grid>
+      </StackPanel>
+
+      <ListBox Classes="processes" ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
+               Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ProcessItem">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="2" ColumnSpacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource Live}" VerticalAlignment="Center"
+                         IsVisible="{Binding IsActive}" ToolTip.Tip="Active right now" />
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="1" Text="{Binding Rate}" Classes="small" VerticalAlignment="Center" />
+
+              <TextBlock Grid.Row="1" Text="{Binding Program}" Classes="weak small" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PidText}" Classes="weak small" />
+
+              <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" ItemSpacing="6" LineSpacing="4" Margin="0,2,0,0">
+                <TextBlock Text="{Binding Traffic}" Classes="weak small" VerticalAlignment="Center" />
+                <Border Classes="badge" Classes.danger="{Binding AlertsHigh}" Classes.warn="{Binding AlertsMedium}"
+                        IsVisible="{Binding HasAlerts}" ToolTip.Tip="Behaviour matching MITRE ATT&amp;CK techniques; details under ATT&amp;CK">
+                  <TextBlock Text="{Binding Alerts}" />
+                </Border>
+                <Border Classes="badge danger" IsVisible="{Binding IsBlocked}">
+                  <TextBlock Text="BLOCKED" />
+                </Border>
+                <Border Classes="badge danger" IsVisible="{Binding IsCapturing}">
+                  <TextBlock Text="● CAPTURING" />
+                </Border>
+                <Border Classes="badge warn" IsVisible="{Binding HasIdentifying}"
+                        ToolTip.Tip="Requests with data that identifies this machine or you">
+                  <TextBlock Text="{Binding Identifying}" />
+                </Border>
+                <Border Classes="badge" IsVisible="{Binding HasCountries}" ToolTip.Tip="Countries of open connections">
+                  <TextBlock Text="{Binding Countries}" />
+                </Border>
+              </WrapPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+    <!-- The selected process. -->
+    <TextBlock Grid.Column="2" Text="Select a process on the left." Classes="weak"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               IsVisible="{Binding SelectedProcess, Converter={x:Static ObjectConverters.IsNull}}" />
+
+    <DockPanel Grid.Column="2" Margin="12,0,0,0"
+               IsVisible="{Binding SelectedProcess, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding SelectedProcess.Name}" Classes="title" TextTrimming="CharacterEllipsis" />
+          <SelectableTextBlock Classes="weak">
+            <Run Text="{Binding SelectedProcess.Program}" />
+            <Run Text="   " />
+            <Run Text="{Binding SelectedProcess.PidText}" />
+          </SelectableTextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+          <Button Content="{Binding InterceptLabel}" Command="{Binding ToggleInterceptCommand}"
+                  ToolTip.Tip="Routes new connections of all processes with this name through mitmproxy: view, hold, change and replay requests. Opens a terminal for the password and the web interface in the browser." />
+          <Button Content="{Binding CaptureLabel}" Command="{Binding ToggleCaptureCommand}"
+                  ToolTip.Tip="Writes all packets of this process and its children to a pcapng file, e.g. for Wireshark" />
+          <Button Content="{Binding BlockLabel}" Command="{Binding ToggleBlockCommand}" Classes="danger"
+                  ToolTip.Tip="Drops all traffic of this program, also of future processes" />
+        </StackPanel>
+      </Grid>
+
+      <WrapPanel DockPanel.Dock="Top" ItemSpacing="10" LineSpacing="10" Margin="0,14,0,6">
+        <Border Classes="card">
+          <StackPanel>
+            <TextBlock Text="Sent" Classes="weak small" />
+            <TextBlock Text="{Binding SelectedProcess.Sent}" Classes="value" />
+            <TextBlock Text="{Binding SelectedProcess.SentRate}" Classes="weak small" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel>
+            <TextBlock Text="Received" Classes="weak small" />
+            <TextBlock Text="{Binding SelectedProcess.Received}" Classes="value" />
+            <TextBlock Text="{Binding SelectedProcess.ReceivedRate}" Classes="weak small" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel>
+            <TextBlock Text="Open connections" Classes="weak small" />
+            <TextBlock Text="{Binding SelectedProcess.Connections}" Classes="value" />
+            <TextBlock Text="{Binding SelectedProcess.Countries}" Classes="weak small" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <StackPanel>
+            <TextBlock Text="Decrypted requests" Classes="weak small" />
+            <TextBlock Text="{Binding SelectedProcess.Requests}" Classes="value" />
+            <TextBlock Text="{Binding SelectedProcess.Identifying}" Classes="small"
+                       Classes.warn="{Binding SelectedProcess.HasIdentifying}"
+                       Classes.weak="{Binding !SelectedProcess.HasIdentifying}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Background="#30E5534B" IsVisible="{Binding SelectedProcess.IsBlocked}">
+          <StackPanel>
+            <TextBlock Text="Status" Classes="weak small" />
+            <TextBlock Text="Blocked" Classes="value error" />
+            <TextBlock Text="{Binding SelectedProcess.Dropped}" Classes="weak small" />
+          </StackPanel>
+        </Border>
+      </WrapPanel>
+
+      <TabControl Classes="tabs" SelectedIndex="{Binding SelectedTab}" Padding="0,6,0,0">
+        <TabItem Header="Peers">
+          <views:ConnectionsView DataContext="{Binding Connections}" />
+        </TabItem>
+        <TabItem Header="Requests">
+          <views:RequestsView DataContext="{Binding Requests}" />
+        </TabItem>
+        <TabItem Header="Plaintext">
+          <views:PlaintextView DataContext="{Binding Plaintext}" />
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </Grid>
+</UserControl>
