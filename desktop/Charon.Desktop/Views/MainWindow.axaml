@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Charon.Desktop.ViewModels"
+        xmlns:views="using:Charon.Desktop.Views"
+        x:Class="Charon.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Charon" Width="1400" Height="900" MinWidth="900" MinHeight="560">
+  <Panel>
+    <!-- Not connected: waiting for the service, or why it failed. -->
+    <StackPanel IsVisible="{Binding !IsConnected}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Spacing="12" MaxWidth="640">
+      <TextBlock Text="Connecting …" Classes="title" HorizontalAlignment="Center" IsVisible="{Binding IsWaiting}" />
+      <StackPanel Spacing="12" IsVisible="{Binding !IsWaiting}">
+        <TextBlock Text="Charon is not running" Classes="title" HorizontalAlignment="Center" />
+        <SelectableTextBlock Text="{Binding Failure}" Classes="mono" TextWrapping="Wrap" />
+        <Button Content="Connect to the service again" Command="{Binding ConnectCommand}" HorizontalAlignment="Center" />
+        <Button Content="Start for this session only" Command="{Binding StartOwnServiceCommand}" HorizontalAlignment="Center"
+                ToolTip.Tip="Asks for your password; ends with this window" />
+      </StackPanel>
+    </StackPanel>
+
+    <DockPanel IsVisible="{Binding IsConnected}">
+      <!-- Status bar: totals, the result of the last action. -->
+      <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="14,5">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+          <TextBlock Text="{Binding Totals}" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding Summary}" Classes="weak" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding Status}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- Features the service could not enable. -->
+      <Border DockPanel.Dock="Top" Background="#2AE0A030" Padding="14,6"
+              IsVisible="{Binding WarningsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Text="{Binding WarningsText}" VerticalAlignment="Center" />
+          <Button Content="Details" Command="{Binding ShowRulesCommand}" Padding="8,2" />
+        </StackPanel>
+      </Border>
+
+      <TabControl Classes="pages" SelectedIndex="{Binding SelectedPage}" Padding="0" Margin="8,0,8,0">
+        <TabItem Header="Processes">
+          <views:ProcessPage />
+        </TabItem>
+        <TabItem Header="{Binding AttackHeader}">
+          <views:AttackView DataContext="{Binding Attack}" Margin="8,4" />
+        </TabItem>
+        <TabItem Header="All requests">
+          <views:RequestsView DataContext="{Binding AllRequests}" Margin="8,4" />
+        </TabItem>
+        <TabItem Header="{Binding CapturesHeader}">
+          <views:CapturesView DataContext="{Binding Captures}" Margin="8,4" />
+        </TabItem>
+        <TabItem Header="Workbench">
+          <views:WorkbenchView DataContext="{Binding Workbench}" Margin="8,4" />
+        </TabItem>
+        <TabItem Header="{Binding RulesHeader}">
+          <views:RulesView DataContext="{Binding Rules}" Margin="8,4" />
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </Panel>
+</Window>

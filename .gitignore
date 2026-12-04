@@ -1,0 +1,8 @@
+bin/
+.claude/
+CLAUDE.md
+/desktop/publish
+obj/
+*.pyc
+__pycache__/
+/target

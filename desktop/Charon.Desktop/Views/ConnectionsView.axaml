@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             x:Class="Charon.Desktop.Views.ConnectionsView"
+             x:DataType="vm:ConnectionsViewModel">
+  <DataGrid ItemsSource="{Binding Rows}">
+    <DataGrid.Columns>
+      <DataGridTemplateColumn Header="Peer" Width="2*">
+        <DataTemplate x:DataType="vm:ConnectionRow">
+          <StackPanel Margin="12,5" VerticalAlignment="Center" Classes.weak="{Binding IsClosed}">
+            <SelectableTextBlock Text="{Binding Target}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <SelectableTextBlock Text="{Binding Address}" Classes="weak small" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DataTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTemplateColumn Header="Where" Width="2*">
+        <DataTemplate x:DataType="vm:ConnectionRow">
+          <StackPanel Margin="12,5" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Place}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Operator}" Classes="weak small" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DataTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTemplateColumn Header="↑ Sent" Width="120">
+        <DataTemplate x:DataType="vm:ConnectionRow">
+          <StackPanel Margin="12,5" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Sent}" />
+            <TextBlock Text="{Binding SentRate}" Classes="weak small" />
+          </StackPanel>
+        </DataTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTemplateColumn Header="↓ Received" Width="130">
+        <DataTemplate x:DataType="vm:ConnectionRow">
+          <StackPanel Margin="12,5" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Received}" />
+            <TextBlock Text="{Binding ReceivedRate}" Classes="weak small" />
+          </StackPanel>
+        </DataTemplate>
+      </DataGridTemplateColumn>
+      <DataGridTemplateColumn Header="Status" Width="120">
+        <DataTemplate x:DataType="vm:ConnectionRow">
+          <TextBlock Text="{Binding State}" Classes.error="{Binding IsDropped}" Classes.weak="{Binding IsClosed}"
+                     VerticalAlignment="Center" Margin="12,0" />
+        </DataTemplate>
+      </DataGridTemplateColumn>
+    </DataGrid.Columns>
+  </DataGrid>
+</UserControl>

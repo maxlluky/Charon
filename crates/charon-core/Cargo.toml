@@ -1,0 +1,30 @@
+[package]
+name = "charon-core"
+description = "Charon's logic: eBPF loading, per-process accounting, block rules, service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+charon-common = { path = "../charon-common", features = ["user"] }
+charon-proto = { path = "../charon-proto" }
+chrono = { workspace = true }
+aya = { workspace = true }
+flate2 = { workspace = true }
+hickory-proto = { workspace = true }
+httlib-huffman = { workspace = true }
+httparse = { workspace = true }
+libc = { workspace = true }
+maxminddb = { workspace = true }
+nix = { workspace = true }
+percent-encoding = { workspace = true }
+procfs = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[build-dependencies]
+anyhow = { workspace = true }
+aya-build = { workspace = true }

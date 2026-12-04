@@ -1,0 +1,14 @@
+[Unit]
+Description=Charon per-process network monitor and firewall
+Documentation=file:///usr/local/share/doc/charon/README.md
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/charon daemon
+RuntimeDirectory=charon
+StateDirectory=charon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

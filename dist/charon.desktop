@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Charon
+Comment=Shows which process sends what to the network
+Exec=/usr/local/bin/charon-gui
+Icon=network-wired
+Terminal=false
+Categories=System;Network;Monitor;

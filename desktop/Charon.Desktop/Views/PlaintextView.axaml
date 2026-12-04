@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             x:Class="Charon.Desktop.Views.PlaintextView"
+             x:DataType="vm:PlaintextViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="2,0,0,6">
+      <TextBlock Text="Sent (yellow) and received, newest first" Classes="weak" VerticalAlignment="Center" />
+      <views:Help Text="The content of encrypted connections, as the program hands it to its TLS library.&#10;&#10;Readable are programs that use OpenSSL, GnuTLS or NSS as system libraries: curl, git, Firefox, Python, pacman.&#10;&#10;Chromium, Brave, Electron apps, Go and many Rust programs bring their own TLS. For them, use a decrypted capture under Captures." />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="2,4" MaxWidth="720" HorizontalAlignment="Left"
+                IsVisible="{Binding !Entries.Count}">
+      <TextBlock Text="No plaintext captured yet." Classes="weak" />
+    </StackPanel>
+    <ListBox ItemsSource="{Binding Entries}" Background="Transparent">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:PlaintextEntry">
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Header}" Classes="mono" FontWeight="SemiBold"
+                       Classes.warn="{Binding Outgoing}" />
+            <SelectableTextBlock Text="{Binding Text}" Classes="mono" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

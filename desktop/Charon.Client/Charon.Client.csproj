@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything the desktop app needs except drawing: the service protocol,
+       the connection to the service and the state built from its messages. -->
+</Project>

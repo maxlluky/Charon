@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             x:Class="Charon.Desktop.Views.AttackView"
+             x:DataType="vm:AttackViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+        <Button Content="Export Navigator layer" Command="{Binding ExportLayerCommand}"
+                ToolTip.Tip="Saves the findings as a layer for the MITRE ATT&amp;CK Navigator" />
+        <Button Content="Open Navigator" Command="{Binding OpenNavigatorCommand}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Text="Suspicious behaviour by MITRE ATT&amp;CK" Classes="heading" />
+        <views:Help Text="Charon compares what processes do on the network with known attack techniques from MITRE ATT&amp;CK.&#10;&#10;These are leads, not verdicts: browsers, updaters and telemetry show some of them too. Each finding is reported once per program.&#10;&#10;Top: the 14 tactics of the matrix, red where something was found. Export Navigator layer shows the findings in MITRE's own matrix view." />
+      </StackPanel>
+    </DockPanel>
+    <SelectableTextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="2,0,2,8"
+                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <!-- The tactics of the matrix, lit where something was seen. -->
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Matrix}" Margin="0,0,0,12">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TacticCount">
+          <Border Classes="card tactic" Margin="0,0,4,0" Classes.seen="{Binding Seen}">
+            <StackPanel>
+              <TextBlock Text="{Binding CountText}" Classes="value" />
+              <TextBlock Text="{Binding Tactic}" FontSize="10.5" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <StackPanel IsVisible="{Binding IsEmpty}" Spacing="6" Margin="2,8" MaxWidth="760" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Nothing suspicious so far." Classes="weak" VerticalAlignment="Center" />
+        <views:Help Text="Charon watches for reverse shells, netcat, Tor, typical attacker ports, deleted or disguised programs, remote access tools, tunnels, generated domains, regular check-ins (beaconing), uploads to paste sites, webhooks and file drops, downloaded scripts, and machine details being sent out." />
+      </StackPanel>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,8,0.8*" IsVisible="{Binding !IsEmpty}">
+      <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Time" Binding="{Binding Time}" x:DataType="vm:AlertItem" Width="90" />
+          <DataGridTemplateColumn Header="Severity" Width="100">
+            <DataTemplate x:DataType="vm:AlertItem">
+              <Border Classes="badge" Classes.danger="{Binding IsHigh}" Classes.warn="{Binding IsMedium}"
+                      HorizontalAlignment="Left" Margin="12,0">
+                <TextBlock Text="{Binding Severity}" />
+              </Border>
+            </DataTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn Header="Technique" Binding="{Binding Technique}" x:DataType="vm:AlertItem" Width="2*" />
+          <DataGridTextColumn Header="Process" Binding="{Binding Process}" x:DataType="vm:AlertItem" Width="*" />
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+      <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="8">
+        <ScrollViewer Padding="14,10" DataContext="{Binding SelectedRow}"
+                      IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      x:DataType="vm:AlertItem">
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding Alert.Technique}" Classes="weak mono" />
+            <TextBlock Text="{Binding Alert.Name}" Classes="title" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="badge" Classes.danger="{Binding IsHigh}" Classes.warn="{Binding IsMedium}">
+                <TextBlock Text="{Binding Severity}" />
+              </Border>
+              <TextBlock Text="{Binding Alert.Tactic}" Classes="weak" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Text="What Charon saw" Classes="section" />
+            <TextBlock Text="{Binding Alert.Summary}" TextWrapping="Wrap" />
+            <TextBlock Text="Evidence" Classes="section" />
+            <SelectableTextBlock Text="{Binding Alert.Evidence}" Classes="mono" TextWrapping="Wrap" />
+            <TextBlock Text="Process" Classes="section" />
+            <SelectableTextBlock TextWrapping="Wrap">
+              <Run Text="{Binding Process}" FontWeight="SemiBold" />
+              <Run Text="{Binding Alert.Exe}" />
+            </SelectableTextBlock>
+            <TextBlock Text="{Binding Time}" Classes="weak small" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
+              <Button Content="Show process"
+                      Command="{Binding $parent[UserControl].((vm:AttackViewModel)DataContext).ShowProcessCommand}"
+                      CommandParameter="{Binding Alert.Pid}" />
+              <Button Content="Technique on attack.mitre.org"
+                      Command="{Binding $parent[UserControl].((vm:AttackViewModel)DataContext).OpenTechniqueCommand}"
+                      CommandParameter="{Binding Alert.Url}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

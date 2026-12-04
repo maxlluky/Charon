@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Charon.Desktop.ViewModels"
+             xmlns:views="using:Charon.Desktop.Views"
+             xmlns:client="using:Charon.Client"
+             x:Class="Charon.Desktop.Views.RequestsView"
+             x:DataType="vm:RequestsViewModel">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="2,2,2,8">
+      <CheckBox DockPanel.Dock="Right" Content="Only with identifiers" IsChecked="{Binding OnlyIdentifying}"
+                ToolTip.Tip="Only requests with host name, machine ID, serial number, MAC address, home path, user name or email address" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Decrypted HTTP requests" Classes="weak" VerticalAlignment="Center" />
+        <views:Help Text="What a program sends over HTTPS, read before encryption.&#10;&#10;Yellow: the request contains something that identifies this machine or you (host name, machine ID, user name …).&#10;&#10;Readable are programs that use OpenSSL, GnuTLS or NSS as system libraries: curl, git, Firefox, Python, pacman.&#10;&#10;Chromium, Brave, Electron apps, Go and many Rust programs bring their own TLS. For them, use a decrypted capture under Captures." />
+      </StackPanel>
+    </DockPanel>
+
+    <StackPanel IsVisible="{Binding IsEmpty}" Spacing="6" Margin="2,8" MaxWidth="720" HorizontalAlignment="Left">
+      <TextBlock Text="No requests captured yet." Classes="weak" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,8,0.9*" IsVisible="{Binding !IsEmpty}">
+      <DataGrid x:Name="Table" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Time" Binding="{Binding Time}" x:DataType="vm:RequestItem" Width="90" />
+          <DataGridTemplateColumn Header="Process" Width="150">
+            <DataTemplate x:DataType="vm:RequestItem">
+              <TextBlock Text="{Binding Process}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="Request" Width="*">
+            <DataTemplate x:DataType="vm:RequestItem">
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
+                <Border Classes="badge"><TextBlock Text="{Binding Method}" /></Border>
+                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                  <Run Text="{Binding Host}" FontWeight="SemiBold" />
+                  <Run Text="{Binding Path}" />
+                </TextBlock>
+              </StackPanel>
+            </DataTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="Response" Width="110">
+            <DataTemplate x:DataType="vm:RequestItem">
+              <TextBlock Text="{Binding Status}" Classes.error="{Binding IsError}" VerticalAlignment="Center" Margin="12,0" />
+            </DataTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="Contains" Width="150">
+            <DataTemplate x:DataType="vm:RequestItem">
+              <TextBlock Text="{Binding Contains}" Classes.warn="{Binding Identifies}" VerticalAlignment="Center" Margin="12,0"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Contains}" />
+            </DataTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" />
+
+      <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="8">
+        <Panel>
+          <TextBlock Text="Click a request to see its headers and body." Classes="weak"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNull}}" />
+          <ScrollViewer Padding="14,10" DataContext="{Binding Detail}"
+                        IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        x:DataType="vm:RequestDetail">
+            <StackPanel>
+              <SelectableTextBlock Text="{Binding Title}" Classes="mono" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Subtitle}" Classes="weak small" Margin="0,2,0,0" />
+              <TextBlock IsVisible="{Binding Incomplete}" Classes="warn" TextWrapping="Wrap" Margin="0,6"
+                         Text="Some headers are missing: the connection was already open when Charon started, or part of the data was not captured." />
+
+              <Border IsVisible="{Binding HasFindings}" Background="#2AE0A030" CornerRadius="6" Padding="10,6" Margin="0,12,0,0">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Found" FontWeight="SemiBold" />
+                  <ItemsControl ItemsSource="{Binding Findings}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FindingLine">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,1">
+                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Classes.warn="{Binding Identifies}" />
+                          <TextBlock Text="{Binding Place}" Classes="weak" />
+                          <SelectableTextBlock Text="{Binding Excerpt}" Classes="mono" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="Request headers" Classes="section" />
+              <ItemsControl ItemsSource="{Binding Headers}" ItemTemplate="{StaticResource HeaderLine}" />
+
+              <StackPanel IsVisible="{Binding HasBody}">
+                <TextBlock Text="{Binding BodyTitle}" Classes="section" />
+                <SelectableTextBlock Text="{Binding BodyText}" Classes="mono" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <TextBlock Text="{Binding ResponseTitle}" Classes="section" />
+              <ItemsControl ItemsSource="{Binding ResponseHeaders}" ItemTemplate="{StaticResource HeaderLine}" />
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+    </Grid>
+  </DockPanel>
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="HeaderLine" x:DataType="client:Header">
+      <SelectableTextBlock Classes="mono" TextWrapping="Wrap">
+        <Run Text="{Binding Name}" Foreground="Gray" />
+        <Run Text="{Binding Value}" />
+      </SelectableTextBlock>
+    </DataTemplate>
+  </UserControl.Resources>
+</UserControl>

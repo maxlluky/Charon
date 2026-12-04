@@ -1,0 +1,6 @@
+<Project>
+  <!-- Avalonia's build tooling reports every build to av-build-tel-api-v1.avaloniaui.net
+       (operating system, desktop, a machine id, a project hash). Charon showed it doing so.
+       Replacing the target with an empty one keeps builds silent. -->
+  <Target Name="AvaloniaStats" />
+</Project>
