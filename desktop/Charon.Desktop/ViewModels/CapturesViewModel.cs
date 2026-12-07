@@ -31,7 +31,8 @@ public sealed partial class CaptureRow : ObservableObject, IRow<string, CaptureI
     public void Update(CaptureInfo source)
     {
         Pid = source.Pid;
-        Title = $"{source.Name} ({source.Pid})";
+        // Captures of an earlier run come without a pid.
+        Title = source.Pid == 0 ? source.Name : $"{source.Name} ({source.Pid})";
         Stats = CapturesViewModel.Stats(source);
         Active = source.Active;
         Decryptable = source.Keys > 0;
