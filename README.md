@@ -17,6 +17,26 @@ take its protocol apart, and block it.
 - **Interception:** routes one program through mitmproxy to drop, rewrite or inject messages.
 - **Blocking:** drops all traffic of a program.
 
+## Screenshots
+
+Every program with its peers, places and operators:
+
+![Processes](docs/screenshots/processes.png)
+
+Decrypted requests, with the identifiers they carry:
+
+![Requests](docs/screenshots/requests.png)
+
+Suspicious behaviour, mapped to MITRE ATT&CK:
+
+![ATT&CK](docs/screenshots/attack.png)
+
+The protocol workbench takes an unknown binary protocol apart:
+
+![Workbench](docs/screenshots/workbench.png)
+
+The data in these pictures is made up.
+
 ## Build and install
 
 Arch Linux:
@@ -51,7 +71,7 @@ membership in the `wheel` group, which may use the service's socket.
 | `crates/` | Rust: eBPF programs, the service, the protocol, the terminal interface |
 | `desktop/` | C#: client library, Avalonia window, tests |
 | `dist/` | systemd unit, desktop entry, mitmproxy addon |
-| `docs/` | figures |
+| `docs/` | figure and screenshots |
 
 How the parts fit together: [ARCHITECTURE.md](ARCHITECTURE.md).
 
